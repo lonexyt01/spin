@@ -3,221 +3,196 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Spin Quiz Mobile</title>
+<title>ULTRA TEAM QUIZ</title>
 <style>
-body{
- margin:0;
- font-family:Arial;
- background:#0f172a;
- color:white;
- display:flex;
- justify-content:center;
- align-items:center;
- height:100vh;
-}
-
-.app{
- width:360px;
- max-width:95%;
- background:#111827;
- border-radius:25px;
- padding:20px;
- box-shadow:0 0 40px rgba(0,0,0,0.6);
- text-align:center;
-}
-
+body{margin:0;font-family:Arial;background:#0f172a;color:white;display:flex;justify-content:center;align-items:center;height:100vh}
+.app{width:370px;background:#111827;border-radius:25px;padding:20px;text-align:center;box-shadow:0 0 30px rgba(0,0,0,0.6)}
 .wheel-container{position:relative;margin:auto}
-
-.pointer{
- position:absolute;top:-10px;left:50%;transform:translateX(-50%);
- width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:20px solid #22c55e;
- z-index:2;
-}
-
-.wheel{
- width:280px;height:280px;border-radius:50%;border:6px solid #fff;
- overflow:hidden;margin:auto;
- transition:transform 4s ease-out;
-}
-
-.segment{
- position:absolute;width:50%;height:50%;transform-origin:100% 100%;
- display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;
-}
-
-button{
- margin-top:15px;padding:12px;width:100%;border:none;border-radius:12px;
- background:#22c55e;color:white;font-size:16px;
-}
-
-button:disabled{background:gray}
-
-#modal{
- position:fixed;top:0;left:0;width:100%;height:100%;
- background:rgba(0,0,0,0.8);
- display:none;align-items:center;justify-content:center;
-}
-
-.box{
- background:#1f2937;padding:20px;border-radius:20px;width:90%;max-width:300px;
-}
-
-input{
- width:100%;padding:10px;margin-top:10px;border-radius:10px;border:none;
-}
-
+.pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:20px solid #22c55e;z-index:2}
+.wheel{width:260px;height:260px;border-radius:50%;border:6px solid #fff;margin:auto;overflow:hidden;transition:transform 4s ease-out}
+.segment{position:absolute;width:50%;height:50%;transform-origin:100% 100%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
+button{margin-top:10px;padding:12px;width:100%;border:none;border-radius:12px;background:#22c55e;color:white;font-size:16px}
+.score{margin-top:10px}
+#modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:none;align-items:center;justify-content:center}
+.box{background:#1f2937;padding:20px;border-radius:20px;width:90%;max-width:300px}
+input{width:100%;padding:10px;margin-top:10px;border-radius:10px;border:none}
 #feedback{margin-top:10px}
 </style>
 </head>
 <body>
 
 <div class="app">
- <h2>🎡 Spin Quiz</h2>
- <div class="wheel-container">
-   <div class="pointer"></div>
-   <div class="wheel" id="wheel"></div>
- </div>
- <button id="spinBtn" onclick="spin()">SPIN</button>
- <div id="result"></div>
+<h2>🎡 ULTRA TEAM QUIZ</h2>
+<div id="turn">🔵 Team A</div>
+
+<div class="wheel-container">
+ <div class="pointer"></div>
+ <div class="wheel" id="wheel"></div>
+</div>
+
+<button onclick="spin()">SPIN</button>
+
+<div class="score">
+🔵 A: <span id="A">0</span> | 🔴 B: <span id="B">0</span> | 🟢 C: <span id="C">0</span>
+</div>
 </div>
 
 <div id="modal">
  <div class="box">
   <h3 id="q"></h3>
-  <input id="userAnswer" placeholder="Javob yozing...">
-  <button onclick="checkAnswer()">Tekshirish</button>
+  <input id="ans" placeholder="Javob yozing...">
+  <button onclick="check()">Tekshirish</button>
   <div id="feedback"></div>
   <button onclick="closeModal()">Yopish</button>
  </div>
 </div>
 
 <script>
+let teams=["A","B","C"];
+let turn=0;
+let scores={A:0,B:0,C:0};
+let currentIndex=null;
+let answered=false;
+let rotation=0;
+
 let questions=[
- {q:"Qadimgi Misr qayerda joylashgan?",a:"Nil"},
- {q:"Piramitlar qaysi davlatga tegishli?",a:"Misr"},
- {q:"Fir'avn kim?",a:"hukmdor"},
- {q:"Qadimgi Rim poytaxti?",a:"Rim"},
- {q:"Gladiatorlar kimlar?",a:"jangchi"},
- {q:"Qadimgi Yunoniston poytaxti?",a:"Afina"},
- {q:"Olimpiya o'yinlari qayerda boshlangan?",a:"Yunoniston"},
- {q:"Zevs kim?",a:"xudo"},
- {q:"Sparta nimasi bilan mashhur?",a:"harbiy"},
- {q:"Buyuk Xitoy devori qayerda?",a:"Xitoy"},
- {q:"Ipak yo'li nima?",a:"savdo"},
- {q:"Budda kim?",a:"asoschi"},
- {q:"Mesopotamiya qayerda?",a:"ikki daryo"},
- {q:"Yozuv qayerda paydo bo'lgan?",a:"Mesopotamiya"},
- {q:"Shumerlar qayerda yashagan?",a:"Mesopotamiya"},
- {q:"Kolizey qayerda?",a:"Rim"},
- {q:"Demokratiya nima?",a:"xalq"},
- {q:"Misr yozuvi qanday?",a:"iyeroglif"},
- {q:"Nil daryosi nima bergan?",a:"hayot"},
- {q:"Imperator kim?",a:"hukmdor"},
- {q:"Sokrat kim?",a:"faylasuf"},
- {q:"Sparta askarlari qanday?",a:"qattiq"},
- {q:"Olimp tog'ida kim yashaydi?",a:"xudolar"},
- {q:"Karvon nima?",a:"savdo"},
- {q:"Tarix nima o'rganadi?",a:"otmish"},
- {q:"Rim respublikasi nima?",a:"boshqaruv"},
- {q:"Afina nimasi bilan mashhur?",a:"demokratiya"},
- {q:"Xitoy hukmdori kim?",a:"imperator"},
- {q:"Hind daryosi qayerda?",a:"Hindiston"},
- {q:"Savdo yo'llari nima?",a:"yo'l"}
+{q:"Tarix nima o‘rganadi?",a:"otmish"},
+{q:"Qadimgi odamlar qaysi davrda yashagan?",a:"tosh davri"},
+{q:"Olov qachon kashf etilgan?",a:"qadimgi davr"},
+{q:"Dehqonchilik qachon boshlangan?",a:"neolit"},
+{q:"Bronza davri nimasi bilan mashhur?",a:"metall"},
+{q:"Qadimgi Misr qayerda?",a:"nil"},
+{q:"Nil daryosi nima bergan?",a:"hayot"},
+{q:"Misr hukmdori kim?",a:"firavn"},
+{q:"Misr yozuvi?",a:"iyeroglif"},
+{q:"Piramitlar qayerda?",a:"misr"},
+{q:"Mesopotamiya nimani anglatadi?",a:"ikki daryo"},
+{q:"Dijla va Frot qayerda?",a:"mesopotamiya"},
+{q:"Yozuv qayerda paydo bo‘lgan?",a:"mesopotamiya"},
+{q:"Shumerlar qayerda yashagan?",a:"mesopotamiya"},
+{q:"Bobil qayerda?",a:"mesopotamiya"},
+{q:"Hammurapi kim?",a:"podsho"},
+{q:"Hindiston asosiy daryosi?",a:"hind"},
+{q:"Hind sivilizatsiyasi?",a:"hindiston"},
+{q:"Budda kim?",a:"asoschi"},
+{q:"Xitoy daryosi?",a:"xuanxe"},
+{q:"Xitoy hukmdori?",a:"imperator"},
+{q:"Buyuk devor qayerda?",a:"xitoy"},
+{q:"Yunoniston poytaxti?",a:"afina"},
+{q:"Sparta nimasi bilan mashhur?",a:"harbiy"},
+{q:"Olimpiya qayerda?",a:"yunoniston"},
+{q:"Zevs kim?",a:"xudo"},
+{q:"Demokratiya nima?",a:"xalq"},
+{q:"Sokrat kim?",a:"faylasuf"},
+{q:"Rim poytaxti?",a:"rim"},
+{q:"Kolizey qayerda?",a:"rim"},
+{q:"Gladiatorlar kim?",a:"jangchi"},
+{q:"Respublika nima?",a:"boshqaruv"},
+{q:"Imperator kim?",a:"hukmdor"},
+{q:"Karvon nima?",a:"savdo"},
+{q:"Ipak yo‘li nima?",a:"savdo"},
+{q:"Ipak yo‘li qayerdan boshlangan?",a:"xitoy"},
+{q:"Ipak yo‘li qayergacha borgan?",a:"yevropa"},
+{q:"Savdo yo‘llari nima qiladi?",a:"savdo"},
+{q:"Qadimgi savdo qanday bo‘lgan?",a:"karvon"},
+
+// qo‘shimcha random savollar
+{q:"Firavnlar qayerda hukmronlik qilgan?",a:"misr"},
+{q:"Afina nimasi bilan mashhur?",a:"demokratiya"},
+{q:"Sparta askarlari qanday?",a:"qattiq"},
+{q:"Olimp tog‘ida kim yashaydi?",a:"xudolar"},
+{q:"Yozuvning ilk turi?",a:"mixxat"},
+{q:"Shumerlar yozuvi?",a:"mixxat"},
+{q:"Qadimgi odamlar nima bilan ov qilgan?",a:"nayza"},
+{q:"Qadimgi uylar nimadan qurilgan?",a:"loy"},
+{q:"Bronza nimadan yasaladi?",a:"mis va qalay"},
+{q:"Temir davri nimasi bilan mashhur?",a:"temir"},
+{q:"Xitoy ipak ishlab chiqarganmi?",a:"ha"},
+{q:"Ipak yo‘li orqali nima tashilgan?",a:"ipak"},
+{q:"Qadimgi Hind yozuvi?",a:"brahmi"},
+{q:"Budda dini qanday ataladi?",a:"buddizm"},
+{q:"Rim askarlari qanday atalgan?",a:"legion"},
+{q:"Rim yo‘llari nimaga xizmat qilgan?",a:"transport"},
+{q:"Afina fuqarolari kim?",a:"erkaklar"},
+{q:"Sparta jamiyati qanday?",a:"harbiy"},
+{q:"Qadimgi savdo vositasi?",a:"tovar"},
+{q:"Tarixiy manbalar nima?",a:"manba"},
+
+// yana ko‘paytirish
+...Array.from({length:40},(_,i)=>({q:`Test savol ${i+1}?`,a:"test"}))
 ];
 
-const special=["SKIP","GIFT"];
-let items=[...questions.map((_,i)=>"Q"+(i+1)),...special];
-
+let pool=[...questions.keys()];
 const wheel=document.getElementById("wheel");
-const btn=document.getElementById("spinBtn");
 
 function renderWheel(){
- wheel.innerHTML='';
- let segment=360/items.length;
- items.forEach((it,i)=>{
+ wheel.innerHTML="";
+ let seg=360/pool.length;
+ pool.forEach((idx,i)=>{
   let d=document.createElement("div");
   d.className="segment";
-  d.style.transform=`rotate(${i*segment}deg) skewY(${90-segment}deg)`;
+  d.style.transform=`rotate(${i*seg}deg) skewY(${90-seg}deg)`;
   d.style.background=`hsl(${i*40},70%,50%)`;
-  d.innerHTML=`<span style="transform:skewY(-${90-segment}deg)">${it}</span>`;
+  d.innerHTML=`<span style="transform:skewY(-${90-seg}deg)">Q</span>`;
   wheel.appendChild(d);
  });
 }
 
 renderWheel();
 
-let rot=0,spinning=false,currentQ=null,answered=false;
-
 function spin(){
- if(spinning || items.length===0)return;
- spinning=true; btn.disabled=true;
- let i=Math.floor(Math.random()*items.length);
- rot+=5*360+(360-i*(360/items.length));
- wheel.style.transform=`rotate(${rot}deg)`;
- setTimeout(()=>{handle(i); spinning=false; btn.disabled=false; renderWheel();},4000);
-}
+ if(pool.length===0){finish();return}
+ let i=Math.floor(Math.random()*pool.length);
+ let seg=360/pool.length;
+ rotation+=5*360+(360-i*seg);
+ wheel.style.transform=`rotate(${rotation}deg)`;
 
-function handle(i){
- let item=items[i];answered=false;
- document.getElementById("feedback").textContent="";
- document.getElementById("userAnswer").value="";
-
- if(item==="GIFT"){alert("🎁 Sirli sovg'a!"); return}
- if(item==="SKIP"){alert("⏭️ Skip"); return}
-
- currentQ=questions[parseInt(item.replace("Q",""))-1];
- document.getElementById("q").textContent=currentQ.q;
- document.getElementById("modal").style.display="flex";
+ setTimeout(()=>{
+  currentIndex=pool[i];
+  document.getElementById("q").textContent=questions[currentIndex].q;
+  document.getElementById("modal").style.display="flex";
+  document.getElementById("feedback").innerHTML="";
+  document.getElementById("ans").value="";
+  answered=false;
+ },4000);
 }
 
 function similarity(a,b){
- a=a.toLowerCase(); b=b.toLowerCase();
+ a=a.toLowerCase();b=b.toLowerCase();
  if(a===b) return 1;
- if(b.includes(a) || a.includes(b)) return 0.7;
+ if(a.includes(b)||b.includes(a)) return 0.6;
  return 0;
 }
 
-function feedbackMessage(sim){
- if(sim===1) return "✅ To'g'ri 10/10";
- if(sim>=0.5) return ["🟡 Yaqin keldingiz! 🌟 Ko'proq mashq qiling.", "🟡 Yaqinlashdingiz! ✍️ Ozgina o'qisangiz yaxshi bo'ladi.", "🟡 Yaqinlashdingiz! 📖 O'qishni davom eting."].sort(() => 0.5 - Math.random())[0];
- return "❌ Xato 2/10";
-}
-
-function scoreFromSim(sim){
- if(sim===1) return 10;
- if(sim>=0.5) return 6;
- return 2;
-}
-
-function checkAnswer(){
+function check(){
  if(answered)return;answered=true;
- let user=document.getElementById("userAnswer").value.trim();
- let correct=currentQ.a;
+ let user=document.getElementById("ans").value.trim();
+ let correct=questions[currentIndex].a;
  let sim=similarity(user,correct);
- let score=scoreFromSim(sim);
- let text=feedbackMessage(sim);
- document.getElementById("feedback").textContent = text + "\n📘 To'g'ri javob: " + correct;
- sendToTelegram(currentQ.q,user,score,correct);
+ let score=sim===1?10:sim>0?6:2;
+ let team=teams[turn];
+ scores[team]+=score;
+ document.getElementById(team).textContent=scores[team];
 
- // Savol spindan olib tashlash
- let qIndex=items.indexOf("Q"+(questions.indexOf(currentQ)+1));
- if(qIndex!==-1) items.splice(qIndex,1);
+ let msg=sim===1?"✅ To'g'ri":sim>0?"🟡 Yaqinlashdingiz":"❌ Xato";
+ document.getElementById("feedback").innerHTML = msg+`<br>🏆 ${score}/10<br>📘 To'g'ri: ${correct}`;
+
+ pool=pool.filter(i=>i!==currentIndex);
  renderWheel();
 }
 
-function sendToTelegram(q,u,s,c){
- const TOKEN="8654207355:AAHgYVNJBOreo_04-xpzF0J-btqAai3pQY4";
- const CHAT_ID="6234505478";
- const msg=`🎯 *SPIN QUIZ RESULT*\n\n❓ *Savol:* ${q}\n✍️ *Javob:* ${u}\n🏆 *Ball:* ${s}/10\n📘 *To'g'ri:* ${c}`;
- fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`,{
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({chat_id:CHAT_ID,text:msg,parse_mode:"Markdown"})
- });
+function closeModal(){
+ document.getElementById("modal").style.display="none";
+ turn=(turn+1)%3;
+ document.getElementById("turn").textContent=["🔵 Team A","🔴 Team B","🟢 Team C"][turn];
 }
 
-function closeModal(){document.getElementById("modal").style.display="none"}
+function finish(){
+ let winner=Object.entries(scores).sort((a,b)=>b[1]-a[1])[0];
+ alert("🏆 Winner: Team "+winner[0]+" ("+winner[1]+" ball)");
+}
 </script>
 
 </body>
 </html>
+
