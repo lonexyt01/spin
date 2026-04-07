@@ -196,7 +196,7 @@ function checkAnswer(){
  let sim=similarity(user,correct);
  let score=scoreFromSim(sim);
  let text=feedbackMessage(sim);
- document.getElementById("feedback").textContent=text;
+ document.getElementById("feedback").textContent = text + "\n📘 To'g'ri javob: " + correct;
  sendToTelegram(currentQ.q,user,score,correct);
 
  // Savol spindan olib tashlash
